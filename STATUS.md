@@ -16,7 +16,13 @@ moves between devices: whatever machine you open next, it says where you left of
 - (nothing yet)
 
 ## Open problems / decisions
-- (none yet)
+- **2026-12-07 · Qwen upgrade on the Mac (approved in principle, tags/sizes not yet confirmed).**
+  Candidates: `qwen3.8:27b-mlx` (~18 GB per search results; direct successor to `qwen3.6:27b-mlx`) and
+  Qwen4-35B-A3B (MoE, released ~2026-12-03; the only MLX tag seen is `qwen4:35b-a3b-mlx-bf16`, likely far
+  over the Mac's ~30 GB memory budget; `qwen4:35b-a3b-nvfp4` is the likely fit, size unconfirmed).
+  The cloud session couldn't reach ollama.com, so nothing is verified. See the Mac runbook below.
+- `qwen3.6:27b-mlx` stays until a replacement passes first load **and** the v1-1 eval, and the
+  model-origin rule (vs `gemma4:31b-mlx`) is applied. Then ask before `ollama rm`.
 
 ## v1 checklist
 ### v1-0 Secure base [Your PC]
@@ -74,5 +80,17 @@ moves between devices: whatever machine you open next, it says where you left of
 - [ ] Open WebUI + LiteLLM start at boot; PC power policy
 - [ ] Backup of Open WebUI data, evals, skills + restore test
 
+## Mac runbook: Qwen upgrade + qwen3.6 retirement [Your Mac]
+1. On ollama.com, confirm each tag: size on disk, `tools` badge, license. Approve exact tag + size
+   (memory rule: file + context + ~6 GB < ~30 GB). Check `df -h` for free disk.
+2. LuLu: allow Ollama only for the download. `ollama pull <tag>`. Turn the rule back off.
+3. `uv run services/ollama/modelcheck.py verify <tag>` and `... safeguards <tag>`.
+4. `bash services/ollama/firstload-mac.sh <tag> 8192` (must pass all checks, incl. the tool call).
+5. Add the model to `router/models.json`, run `uv run ops/docs.py`.
+6. `uv run evals/run.py run --models <new-tag> qwen3.6:27b-mlx gemma4:31b-mlx`, then `compare`.
+7. Only if the new model wins or ties qwen3.6 and the origin rule keeps it: confirm, then
+   `ollama rm qwen3.6:27b-mlx`, remove it from `router/models.json`, rerun `ops/docs.py`, update skills.
+
 ## Session log
 <!-- newest first: date · machine · what changed · verified? -->
+- 2026-12-07 · cloud · Qwen upgrade planned (runbook above); nothing installed; ollama.com unreachable from cloud · not verified
